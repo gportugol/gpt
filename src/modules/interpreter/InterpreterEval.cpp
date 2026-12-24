@@ -26,6 +26,9 @@
 #endif
 #include "GPTDisplay.hpp"
 
+#if __has_include(<charconv>)
+#include <charconv>
+#endif
 #include <climits>
 #include <cmath>
 #include <cstdio>
@@ -151,6 +154,24 @@ string Variable::castVal(int type, const string &value) {
 
 //------------------------------------------------------------------------
 
+// The digits of the shortest text that gives back d, or 0 for inf, nan and
+// a library that cannot tell. Apple's to_chars for double needs a newer macOS
+// than the release targets, and libstdc++ has it from GCC 11 on.
+static int shortestDigits(double d) {
+  int digits = 0;
+#if defined(__cpp_lib_to_chars) && defined(__GLIBCXX__)
+  char buf[32];
+  const char *end =
+      to_chars(buf, buf + sizeof(buf), d, chars_format::scientific).ptr;
+  for (const char *p = buf; p != end && *p != 'e'; ++p) {
+    digits += *p >= '0' && *p <= '9';
+  }
+#else
+  (void)d;
+#endif
+  return digits;
+}
+
 // Values are kept as text, so a real needs enough digits to give back the
 // same double. Six digits, the stream default, come first: they keep the
 // text of every value that already fit in them. A value that fits in 7 to
@@ -159,9 +180,15 @@ string Variable::castVal(int type, const string &value) {
 static string realToText(double d) {
   static const int widths[] = {6, 15, 16, 17};
   char buf[32];
+  int shortest = shortestDigits(d);
   for (int digits : widths) {
+    if (digits < shortest) {
+      continue;
+    }
     snprintf(buf, sizeof(buf), "%.*g", digits, d);
-    if (strtod(buf, NULL) == d) {
+    // Next to a power of two, the shortest text can have 16 digits that are
+    // not the 16 digits d rounds to, so that width is always checked.
+    if ((shortest != 0 && digits != 16) || strtod(buf, NULL) == d) {
       break;
     }
   }
