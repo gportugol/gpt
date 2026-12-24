@@ -33,6 +33,18 @@
 using antlr4::ParserRuleContext;
 using antlr4::tree::TerminalNode;
 
+// Only a tree parsed without errors is run, so the position of a child says
+// what it is. The generated accessors dynamic_cast the children one by one,
+// which was almost half of the instructions of a recursive Portugol function.
+template <class T = ParserRuleContext>
+static T *ruleAt(ParserRuleContext *ctx, size_t i) {
+  return static_cast<T *>(ctx->children[i]);
+}
+
+static antlr4::Token *tokenAt(ParserRuleContext *ctx, size_t i) {
+  return static_cast<TerminalNode *>(ctx->children[i])->getSymbol();
+}
+
 Interpreter::Interpreter(SymbolTable &st, const std::string &host, int port)
     : interpreter(st, host, port), _stable(st), _returning(false) {}
 
@@ -116,11 +128,9 @@ void Interpreter::nextCmd(int line) {
 // Line of the statement's root node in the ANTLR2 AST (T_ATTR, TI_FCALL,
 // T_KW_*), which is what the debugger receives.
 int Interpreter::stmLine(PortugolParser::StmContext *ctx) {
-  if (auto a = dynamic_cast<PortugolParser::StmAtribuicaoContext *>(ctx)) {
-    return a->stm_attr()->T_ATTR()->getSymbol()->getLine();
-  }
-  if (auto f = dynamic_cast<PortugolParser::StmChamadaFuncContext *>(ctx)) {
-    return f->fcall()->T_IDENTIFICADOR()->getSymbol()->getLine();
+  ParserRuleContext *s = ruleAt(ctx, 0);
+  if (s->getRuleIndex() == PortugolParser::RuleStm_attr) {
+    return tokenAt(s, 1)->getLine();
   }
   return ctx->getStart()->getLine();
 }
@@ -151,43 +161,50 @@ int Interpreter::run(PortugolParser::AlgoritmoContext *tree) {
 }
 
 void Interpreter::inicio(PortugolParser::Stm_blockContext *ctx) {
-  stmList(ctx->stm_list());
-  nextCmd(ctx->T_KW_FIM()->getSymbol()->getLine());
+  stmList(ruleAt<PortugolParser::Stm_listContext>(ctx, 1));
+  nextCmd(tokenAt(ctx, 2)->getLine());
 }
 
 void Interpreter::stm(PortugolParser::StmContext *ctx) {
   nextCmd(stmLine(ctx));
 
-  if (auto a = dynamic_cast<PortugolParser::StmAtribuicaoContext *>(ctx)) {
-    stmAttr(a->stm_attr());
-  } else if (auto f =
-                 dynamic_cast<PortugolParser::StmChamadaFuncContext *>(ctx)) {
-    fcall(f->fcall()); // retToDevNull
-  } else if (auto r = dynamic_cast<PortugolParser::StmRetornoContext *>(ctx)) {
-    stmRet(r->stm_ret());
-  } else if (auto s =
-                 dynamic_cast<PortugolParser::StmCondicionalContext *>(ctx)) {
-    stmSe(s->stm_se());
-  } else if (auto e = dynamic_cast<PortugolParser::StmEnquantoContext *>(ctx)) {
-    stmEnquanto(e->stm_enquanto());
-  } else if (auto rp = dynamic_cast<PortugolParser::StmRepitaContext *>(ctx)) {
-    stmRepita(rp->stm_repita());
-  } else if (auto p = dynamic_cast<PortugolParser::StmParaContext *>(ctx)) {
-    stmPara(p->stm_para());
+  ParserRuleContext *s = ruleAt(ctx, 0);
+  switch (s->getRuleIndex()) {
+  case PortugolParser::RuleStm_attr:
+    stmAttr(static_cast<PortugolParser::Stm_attrContext *>(s));
+    break;
+  case PortugolParser::RuleFcall:
+    fcall(static_cast<PortugolParser::FcallContext *>(s)); // retToDevNull
+    break;
+  case PortugolParser::RuleStm_ret:
+    stmRet(static_cast<PortugolParser::Stm_retContext *>(s));
+    break;
+  case PortugolParser::RuleStm_se:
+    stmSe(static_cast<PortugolParser::Stm_seContext *>(s));
+    break;
+  case PortugolParser::RuleStm_enquanto:
+    stmEnquanto(static_cast<PortugolParser::Stm_enquantoContext *>(s));
+    break;
+  case PortugolParser::RuleStm_repita:
+    stmRepita(static_cast<PortugolParser::Stm_repitaContext *>(s));
+    break;
+  case PortugolParser::RuleStm_para:
+    stmPara(static_cast<PortugolParser::Stm_paraContext *>(s));
+    break;
   }
 }
 
 void Interpreter::stmAttr(PortugolParser::Stm_attrContext *ctx) {
-  LValue l = lvalue(ctx->lvalue());
-  ExprValue v = expr(ctx->expr());
+  LValue l = lvalue(ruleAt<PortugolParser::LvalueContext>(ctx, 0));
+  ExprValue v = expr(ruleAt<PortugolParser::ExprContext>(ctx, 2));
   interpreter.execAttribution(l, v);
 }
 
 void Interpreter::stmRet(PortugolParser::Stm_retContext *ctx) {
   ExprValue eval;
   eval.type = TIPO_NULO;
-  if (auto r = dynamic_cast<PortugolParser::RetorneComExprContext *>(ctx)) {
-    eval = expr(r->expr());
+  if (ctx->children.size() > 1) {
+    eval = expr(ruleAt<PortugolParser::ExprContext>(ctx, 1));
   }
   interpreter.setReturnExprValue(eval);
   _returning = true;
@@ -197,11 +214,8 @@ void Interpreter::stmRet(PortugolParser::Stm_retContext *ctx) {
 // the interpreter leaves nested blocks and loops like the native and C
 // code do.
 void Interpreter::stmList(PortugolParser::Stm_listContext *ctx) {
-  for (auto s : ctx->stm()) {
-    if (_returning) {
-      return;
-    }
-    stm(s);
+  for (size_t i = 0; i < ctx->children.size() && !_returning; ++i) {
+    stm(ruleAt<PortugolParser::StmContext>(ctx, i));
   }
 }
 
@@ -216,36 +230,37 @@ bool Interpreter::condition(PortugolParser::ExprContext *ctx) {
 }
 
 void Interpreter::stmSe(PortugolParser::Stm_seContext *ctx) {
-  bool exec = condition(ctx->expr());
+  bool exec = condition(ruleAt<PortugolParser::ExprContext>(ctx, 1));
 
   if (exec) {
-    stmList(ctx->stm_list());
-  } else if (ctx->senao_part()) {
-    stmList(ctx->senao_part()->stm_list());
+    stmList(ruleAt<PortugolParser::Stm_listContext>(ctx, 3));
+  } else if (ctx->children.size() > 5) { // senao_part
+    stmList(ruleAt<PortugolParser::Stm_listContext>(ruleAt(ctx, 4), 1));
   }
 }
 
 void Interpreter::stmEnquanto(PortugolParser::Stm_enquantoContext *ctx) {
-  bool exec = condition(ctx->expr());
+  PortugolParser::ExprContext *cond = ctx->expr();
+  PortugolParser::Stm_listContext *body = ctx->stm_list();
 
-  while (exec && !_returning) {
-    stmList(ctx->stm_list());
+  while (condition(cond)) {
+    stmList(body);
     if (_returning) {
       return;
     }
-    exec = condition(ctx->expr());
   }
 }
 
 void Interpreter::stmRepita(PortugolParser::Stm_repitaContext *ctx) {
-  bool exec;
+  PortugolParser::ExprContext *cond = ctx->expr();
+  PortugolParser::Stm_listContext *body = ctx->stm_list();
+
   do {
-    stmList(ctx->stm_list());
+    stmList(body);
     if (_returning) {
       return;
     }
-    exec = condition(ctx->expr());
-  } while (!exec);
+  } while (!condition(cond));
 }
 
 void Interpreter::stmPara(PortugolParser::Stm_paraContext *ctx) {
@@ -255,6 +270,7 @@ void Interpreter::stmPara(PortugolParser::Stm_paraContext *ctx) {
   ExprValue ate = expr(ctx->fim);
 
   int ps = ctx->passo() ? passo(ctx->passo()) : 1;
+  PortugolParser::Stm_listContext *body = ctx->stm_list();
 
   while (true) {
     if (ps > 0) {
@@ -264,7 +280,7 @@ void Interpreter::stmPara(PortugolParser::Stm_paraContext *ctx) {
       if (!interpreter.execBiggerEq(lv, ate))
         break;
     }
-    stmList(ctx->stm_list());
+    stmList(body);
     if (_returning) {
       return;
     }
@@ -286,13 +302,14 @@ int Interpreter::passo(PortugolParser::PassoContext *ctx) {
 
 void Interpreter::funcDecls(PortugolParser::Func_declsContext *ctx,
                             std::list<ExprValue> &args, int line) {
-  std::string name = ctx->T_IDENTIFICADOR()->getText();
+  antlr4::Token *id = tokenAt(ctx, 1);
+  std::string name = id->getText();
   std::string file;
   int localLine;
-  mapLine(ctx->T_IDENTIFICADOR()->getSymbol()->getLine(), file, localLine);
+  mapLine(id->getLine(), file, localLine);
 
   interpreter.beginFunctionCall(file, name, args, line);
-  inicio(ctx->stm_block());
+  inicio(ruleAt<PortugolParser::Stm_blockContext>(ctx, 7));
   interpreter.endFunctionCall();
 }
 
@@ -366,60 +383,65 @@ ExprValue Interpreter::expr(PortugolParser::ExprContext *ctx) {
 }
 
 ExprValue Interpreter::exprUnario(PortugolParser::Expr_unarioContext *ctx) {
-  if (auto el = dynamic_cast<PortugolParser::ExprElementoContext *>(ctx)) {
-    return element(el->expr_elemento());
+  using Element = PortugolParser::Expr_elementoContext;
+  if (ctx->children.size() == 1) {
+    return element(ruleAt<Element>(ctx, 0));
   }
-  if (auto n = dynamic_cast<PortugolParser::ExprNegativaContext *>(ctx)) {
-    ExprValue right = element(n->expr_elemento());
+  ExprValue right = element(ruleAt<Element>(ctx, 1));
+  switch (tokenAt(ctx, 0)->getType()) {
+  case PortugolParser::T_MENOS:
     return interpreter.evaluateUnNeg(right);
-  }
-  if (auto p = dynamic_cast<PortugolParser::ExprPositivaContext *>(ctx)) {
-    ExprValue right = element(p->expr_elemento());
+  case PortugolParser::T_MAIS:
     return interpreter.evaluateUnPos(right);
-  }
-  if (auto nt = dynamic_cast<PortugolParser::ExprNotContext *>(ctx)) {
-    ExprValue right = element(nt->expr_elemento());
+  case PortugolParser::T_KW_NOT:
     return interpreter.evaluateUnNot(right);
+  default: // T_BIT_NOT
+    return interpreter.evaluateUnBNot(right);
   }
-  ExprValue right = element(
-      static_cast<PortugolParser::ExprBitNotContext *>(ctx)->expr_elemento());
-  return interpreter.evaluateUnBNot(right);
 }
 
 ExprValue Interpreter::element(PortugolParser::Expr_elementoContext *ctx) {
-  if (auto lv = dynamic_cast<PortugolParser::ElemLvalueContext *>(ctx)) {
-    LValue l = lvalue(lv->lvalue());
+  if (ctx->children.size() > 1) { // ( expr )
+    return expr(ruleAt<PortugolParser::ExprContext>(ctx, 1));
+  }
+  ParserRuleContext *e = ruleAt(ctx, 0);
+  switch (e->getRuleIndex()) {
+  case PortugolParser::RuleLvalue: {
+    LValue l = lvalue(static_cast<PortugolParser::LvalueContext *>(e));
     return interpreter.getLValueValue(l);
   }
-  if (auto l = dynamic_cast<PortugolParser::ElemLiteralContext *>(ctx)) {
-    return literal(l->literal());
+  case PortugolParser::RuleLiteral:
+    return literal(static_cast<PortugolParser::LiteralContext *>(e));
+  default:
+    return fcall(static_cast<PortugolParser::FcallContext *>(e));
   }
-  if (auto f = dynamic_cast<PortugolParser::ElemFcallContext *>(ctx)) {
-    return fcall(f->fcall());
-  }
-  return expr(
-      static_cast<PortugolParser::ElemParentesesContext *>(ctx)->expr());
 }
 
 ExprValue Interpreter::literal(PortugolParser::LiteralContext *ctx) {
   ExprValue v;
-  if (auto i = dynamic_cast<PortugolParser::LitInteiroContext *>(ctx)) {
-    v.setValue(i->T_INT_LIT()->getText());
+  antlr4::Token *token = tokenAt(ctx, 0);
+  switch (token->getType()) {
+  case PortugolParser::T_INT_LIT:
+    v.setValue(token->getText());
     v.type = TIPO_INTEIRO;
-  } else if (auto l = dynamic_cast<PortugolParser::LitStringContext *>(ctx)) {
-    v.setValue(parseLiteral(unquote(l->T_STRING_LIT()->getText())));
+    break;
+  case PortugolParser::T_STRING_LIT:
+    v.setValue(parseLiteral(unquote(token->getText())));
     v.type = TIPO_LITERAL;
-  } else if (auto r = dynamic_cast<PortugolParser::LitRealContext *>(ctx)) {
-    v.setValue(r->T_REAL_LIT()->getText());
+    break;
+  case PortugolParser::T_REAL_LIT:
+    v.setValue(token->getText());
     v.type = TIPO_REAL;
-  } else if (auto c =
-                 dynamic_cast<PortugolParser::LitCaractereContext *>(ctx)) {
-    v.setValue(parseChar(unquote(c->T_CARAC_LIT()->getText())));
+    break;
+  case PortugolParser::T_CARAC_LIT:
+    v.setValue(parseChar(unquote(token->getText())));
     v.type = TIPO_CARACTERE;
-  } else if (dynamic_cast<PortugolParser::LitVerdadeiroContext *>(ctx)) {
+    break;
+  case PortugolParser::T_KW_VERDADEIRO:
     v.setValue("1");
     v.type = TIPO_LOGICO;
-  } else { // falso
+    break;
+  default: // T_KW_FALSO
     v.setValue("0");
     v.type = TIPO_LOGICO;
   }
@@ -428,15 +450,14 @@ ExprValue Interpreter::literal(PortugolParser::LiteralContext *ctx) {
 
 LValue Interpreter::lvalue(PortugolParser::LvalueContext *ctx) {
   LValue l;
-  antlr4::Token *id = ctx->T_IDENTIFICADOR()->getSymbol();
+  antlr4::Token *id = tokenAt(ctx, 0);
   l.name = id->getText();
-  if (auto sub = ctx->array_sub()) {
-    for (auto e : sub->expr()) {
-      ExprValue v = expr(e);
-      l.addMatrixIndex(v);
-      interpreter.checkLValueBounds(
-          l, GPTDisplay::self()->sourceLine((int)id->getLine()));
-    }
+  ParserRuleContext *sub = ruleAt(ctx, 1);
+  for (size_t i = 1; i < sub->children.size(); i += 3) { // [ expr ]
+    ExprValue v = expr(ruleAt<PortugolParser::ExprContext>(sub, i));
+    l.addMatrixIndex(v);
+    interpreter.checkLValueBounds(
+        l, GPTDisplay::self()->sourceLine((int)id->getLine()));
   }
   return l;
 }
@@ -446,13 +467,13 @@ ExprValue Interpreter::fcall(PortugolParser::FcallContext *ctx) {
   v.type = TIPO_NULO;
   std::list<ExprValue> args;
 
-  if (ctx->fargs()) {
-    for (auto e : ctx->fargs()->expr()) {
-      args.push_back(expr(e));
-    }
+  ParserRuleContext *fargs = ruleAt(ctx, 2);
+  for (size_t i = 0; i < fargs->children.size(); i += 2) { // expr , expr
+    args.push_back(expr(ruleAt<PortugolParser::ExprContext>(fargs, i)));
   }
 
-  std::string name = ctx->T_IDENTIFICADOR()->getText();
+  antlr4::Token *id = tokenAt(ctx, 0);
+  std::string name = id->getText();
   if (interpreter.isBuiltInFunction(name)) {
     v = interpreter.execBuiltInFunction(name, args);
   } else {
@@ -468,7 +489,7 @@ ExprValue Interpreter::fcall(PortugolParser::FcallContext *ctx) {
 
     std::string file;
     int line;
-    mapLine(ctx->T_IDENTIFICADOR()->getSymbol()->getLine(), file, line);
+    mapLine(id->getLine(), file, line);
 
     funcDecls(it->second, args, line); // executes
     if (!_returning) {
