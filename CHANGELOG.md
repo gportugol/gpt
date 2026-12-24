@@ -64,7 +64,11 @@ Este arquivo foi consolidado a partir do ChangeLog histórico (CVS/SVN).
   runtime 4.10 do Ubuntu 24.04, cujo parser gerado não compila. Como o da
   1.4.0, o `gpt` dos tarballs Linux da release não depende do runtime do
   ANTLR: ele vai ligado estaticamente, com o aviso de licença em
-  `share/doc/libantlr4-runtime`.
+  `share/doc/libantlr4-runtime`. A análise do fonte ficou mais lenta e usa
+  mais memória: `gpt -t` num programa de 9300 linhas leva quase o dobro do
+  tempo da 1.4.0 (cerca de 0,3 s em vez de 0,15 s) e usa 122 MiB em vez de
+  28 MiB, e um programa mínimo no interpretador leva cerca de 2 ms em vez
+  de 1 ms.
 - Mensagens de erro sintático e léxico mantêm o formato
   `arquivo:linha - Esperando X, encontrado Y` e as dicas da opção `-d`.
   Algumas mensagens mudam com a recuperação de erros do novo parser.
@@ -177,13 +181,14 @@ Este arquivo foi consolidado a partir do ChangeLog histórico (CVS/SVN).
   também imprimia `-0.5` como `0.50` e `99.999` como `99.010`, escrevia `t`
   no lugar da tabulação de `\t` e mostrava um literal vazio devolvido por
   função como texto vazio em vez de `(nulo)`. Agora a saída é igual à da
-  tradução para C.
+  tradução para C, menos para um real de valor absoluto a partir de 2^63
+  (cerca de 9,2 × 10^18), em que os últimos dígitos podem diferir.
 - O interpretador guardava o resultado de uma conta com reais com 6 dígitos
   significativos, então `f(1000000.0 * 3)`, com um parâmetro inteiro,
   recebia 3 (de `3e+06`), e o `imprima` usava precisão simples, mostrando
   `1234567.89` como `1234567.88`. Agora o interpretador guarda todos os
-  dígitos e converte e imprime os reais como o executável nativo e a
-  tradução para C, e `0.1 + 0.2 = 0.3` passa a dar `falso` também nele.
+  dígitos e converte e imprime os reais como a tradução para C, e
+  `0.1 + 0.2 = 0.3` passa a dar `falso` também nele.
 - `imprima` mostrava o sinal de um NaN, que depende do processador: o NaN de
   `inf - inf` saía como `-nan` no x86 e como `nan` no ARM. Agora sai como
   `nan` nos três modos e em qualquer processador, e o manual explica como
