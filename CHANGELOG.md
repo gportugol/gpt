@@ -225,6 +225,12 @@ Este arquivo foi consolidado a partir do ChangeLog histórico (CVS/SVN).
   seguiam o `então`, enquanto o executável nativo e o C as liam como falso.
   Agora o interpretador converte a linha como numa atribuição a uma variável
   lógica.
+- Um caractere acentuado valia um número diferente em cada modo. Na 1.4.0,
+  `'é' + 0` dava -61 no interpretador e no executável nativo e 50089 no C
+  gerado, e um `é` lido com `leia()` não era igual a `'é'` nem no executável,
+  onde valia 195, nem no C. Agora o literal e o `leia()` dão o primeiro byte
+  do código UTF-8, com sinal (-61 para o `é`), nos três modos e em qualquer
+  processador, e o manual descreve esse valor.
 - Uma função com tipo de retorno que terminava sem executar `retorne`
   devolvia um valor indefinido. O executável nativo devolvia o que estava no
   registrador, e uma função literal podia imprimir a memória num endereço

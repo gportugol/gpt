@@ -1,0 +1,31 @@
+algoritmo caractere_acentuado;
+variáveis
+  c, d : caractere;
+  i : inteiro;
+  v : matriz[2] de caracteres;
+fim-variáveis
+início
+  c := 'é';
+  i := 'é';
+  v[1] := 'é';
+  imprima('é' + 0, " ", c + 0, " ", i, " ", v[1] + 0);
+  imprima(codigo('é'), " ", codigo(c), " ", devolve() + 0, " ", 0-'é');
+  imprima('é' < 'a', " ", c > 'z', " ", c < 0, " ", v[1] = c);
+  d := leia();
+  imprima(d + 0, " ", d = 'é', " ", c = d);
+  i := leia();
+  imprima(i);
+  imprima(lido() + 0);
+fim
+função codigo(x : inteiro) : inteiro
+início
+  retorne x;
+fim
+função devolve() : caractere
+início
+  retorne 'é';
+fim
+função lido() : caractere
+início
+  retorne leia();
+fim

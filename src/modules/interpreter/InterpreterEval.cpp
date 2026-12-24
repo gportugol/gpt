@@ -194,7 +194,7 @@ static string convertTo(int type, const ExprValue &v) {
     return v.value;
   }
   if (type == TIPO_CARACTERE) {
-    return to_string((int)v.value[0]);
+    return to_string((int)(signed char)v.value[0]);
   }
   return Variable::castVal(type, v.value);
 }
@@ -811,7 +811,7 @@ string InterpreterEval::castLeiaChar(Variable &var, ExprValue &v) {
         }*/
 
     stringstream s;
-    s << (int)v.value[0];
+    s << (int)(signed char)v.value[0];
     return s.str();
   } else {
     return v.value;
