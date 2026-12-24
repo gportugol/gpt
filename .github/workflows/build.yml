@@ -27,22 +27,25 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The release tarball ships this gpt without libantlr4-runtime, so
-      # link the runtime statically.
+      # link the runtime statically. libstdc++ too: gpt uses symbols of the
+      # GCC 14 one, which systems with a recent enough glibc may not have.
       - name: Build GPT Project
         run: |
           autoreconf -i
           ./configure --prefix=/usr/local CXXFLAGS="-Wall -Wextra -Werror" \
+            LDFLAGS="-static-libstdc++ -static-libgcc" \
             ANTLR4_LIB="$(g++ -print-file-name=libantlr4-runtime.a)"
           make -j$(nproc)
 
-      # The suites run here, where the shared runtime is installed, so they
-      # would not notice gpt depending on it again.
-      - name: Check Static ANTLR4 Runtime
+      # The suites run here, where the shared libraries are installed, so they
+      # would not notice gpt depending on them again.
+      - name: Check Static Runtimes
         run: |
           dynamic=$(readelf -d src/gpt)
-          if printf '%s\n' "$dynamic" | grep -q libantlr4-runtime; then
-            echo "src/gpt needs the shared libantlr4-runtime," \
-              "which the release tarball does not carry" >&2
+          if printf '%s\n' "$dynamic" |
+            grep -E 'libantlr4-runtime|libstdc\+\+|libgcc_s'; then
+            echo "src/gpt needs shared libraries that the release tarball" \
+              "does not carry or that older systems lack" >&2
             exit 1
           fi
 
@@ -88,22 +91,25 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The release tarball ships this gpt without libantlr4-runtime, so
-      # link the runtime statically.
+      # link the runtime statically. libstdc++ too: gpt uses symbols of the
+      # GCC 14 one, which systems with a recent enough glibc may not have.
       - name: Build GPT Project
         run: |
           autoreconf -i
           ./configure --prefix=/usr/local CXXFLAGS="-Wall -Wextra -Werror" \
+            LDFLAGS="-static-libstdc++ -static-libgcc" \
             ANTLR4_LIB="$(g++ -print-file-name=libantlr4-runtime.a)"
           make -j$(nproc)
 
-      # The suites run here, where the shared runtime is installed, so they
-      # would not notice gpt depending on it again.
-      - name: Check Static ANTLR4 Runtime
+      # The suites run here, where the shared libraries are installed, so they
+      # would not notice gpt depending on them again.
+      - name: Check Static Runtimes
         run: |
           dynamic=$(readelf -d src/gpt)
-          if printf '%s\n' "$dynamic" | grep -q libantlr4-runtime; then
-            echo "src/gpt needs the shared libantlr4-runtime," \
-              "which the release tarball does not carry" >&2
+          if printf '%s\n' "$dynamic" |
+            grep -E 'libantlr4-runtime|libstdc\+\+|libgcc_s'; then
+            echo "src/gpt needs shared libraries that the release tarball" \
+              "does not carry or that older systems lack" >&2
             exit 1
           fi
 
