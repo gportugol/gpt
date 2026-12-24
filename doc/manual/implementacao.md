@@ -243,7 +243,10 @@ representada.
   `\0` ou `\a`, é erro de compilação, e uma barra invertida no fim da linha
   também. A ausência de símbolos entre as aspas simples indica um caractere
   "nulo". Internamente, caracteres são representados como números inteiros, o
-  que permite sua compatibilidade numérica.
+  que permite sua compatibilidade numérica. Um caractere guarda só um byte: o
+  valor de uma letra acentuada é o primeiro byte do seu código UTF-8, com
+  sinal. Por isso `'é'` vale -61, vem antes de `'a'` numa comparação e é igual
+  a `'á'`, cujo código começa com o mesmo byte.
 - **Literais**: são representados por um conjunto de caracteres entre aspas
   duplas. Aceitam as sequências de escape dos caracteres e devem ser definidos
   em apenas uma linha de código. Valores literais são os únicos que não têm uma

@@ -260,7 +260,7 @@ void Portugol2CTranslator::init(const string &name) {
   s << "int leia_inteiro() {\n"
        "   return atoi(leia_linha());\n"
        "}\n";
-  s << "char leia_caractere() {\n"
+  s << "signed char leia_caractere() {\n"
        "   return leia_linha()[0];\n"
        "}\n";
   s << "double leia_real() {\n"
@@ -534,7 +534,7 @@ string Portugol2CTranslator::translateType(int type) {
     str = "double";
     break;
   case TIPO_CARACTERE:
-    str = "char";
+    str = "signed char";
     break;
   case TIPO_LITERAL:
     str = "char*";
@@ -1296,7 +1296,10 @@ Portugol2CTranslator::literal(PortugolParser::LiteralContext *ctx) {
                  dynamic_cast<PortugolParser::LitCaractereContext *>(ctx)) {
     string text = unquote(c->T_CARAC_LIT()->getText());
     p.first = TIPO_CARACTERE;
-    if (text.length() > 0) {
+    if (text.length() > 0 && (signed char)text[0] < 0) {
+      // Its UTF-8 bytes between quotes are a multi-character constant in C.
+      p.second = "(" + to_string((int)(signed char)text[0]) + ")";
+    } else if (text.length() > 0) {
       p.second = "'";
       p.second += escapeQuestionMarks(text);
       p.second += "'";

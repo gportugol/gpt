@@ -96,7 +96,7 @@ std::string Interpreter::parseChar(std::string str) {
     }
     return ret.str();
   } else {
-    ret << (int)str[0];
+    ret << (int)(signed char)str[0];
     return ret.str();
   }
 }

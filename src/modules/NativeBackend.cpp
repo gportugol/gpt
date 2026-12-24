@@ -33,7 +33,7 @@ string NativeBackend::toChar(const string &str) {
   if (str.length() == 0) {
     return "0";
   } else if (str[0] != '\\') {
-    s << (int)(unsigned char)str[0];
+    s << (int)(signed char)str[0];
     return s.str();
   } else {
     string ret;
@@ -51,7 +51,7 @@ string NativeBackend::toChar(const string &str) {
       ret = "9";
       break;
     default:
-      s << (int)(unsigned char)str[1];
+      s << (int)(signed char)str[1];
       ret = s.str();
     }
     return ret;
