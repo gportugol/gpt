@@ -93,6 +93,9 @@ Este arquivo foi consolidado a partir do ChangeLog histórico (CVS/SVN).
   `share/doc/nasm/VERSION`, o pacote, a versão e o SHA-256 do `nasm.exe`.
   Antes o template PE32 dependia de um pacote de macros que só o NASM
   0.99.05 aceitava.
+- O `gpt` dos tarballs Linux da release não depende mais da `libstdc++` nem
+  da `libgcc_s` do sistema, que vão ligadas estaticamente. Ele ainda
+  exige a glibc 2.38 ou mais nova e a `libpcre2-8.so.0`.
 - Sem `-a`, `gpt -o` recusa gerar executável numa máquina que não é x86-64
   nem arm64 e sugere `-t`. A exceção é o GNU/Linux x86 de 32 bits com kernel
   de 64 bits, como o i386 do Debian 13, que não tem mais kernel de 32 bits:
