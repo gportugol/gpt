@@ -1,0 +1,9 @@
+algoritmo erro;
+variáveis
+  a : inteiro;
+fim-variáveis
+início
+  repita
+    a := a + 1;
+  ate a > 3;
+fim

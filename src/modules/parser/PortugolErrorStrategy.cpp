@@ -217,15 +217,21 @@ void PortugolErrorStrategy::reportError(Parser *recognizer,
   }
   beginErrorCondition(recognizer);
   Token *offending = e.getOffendingToken();
+  bool strayName = false;
   if (auto nva = dynamic_cast<const NoViableAltException *>(&e)) {
     if (nva->getStartToken()) {
       offending = nva->getStartToken();
+      // stm has a single choice, and a name fails it only when no ":=", "["
+      // or "(" follows, like a misspelled "fimse": the name is the error.
+      strayName =
+          recognizer->getContext()->getRuleIndex() == PortugolParser::RuleStm &&
+          offending->getType() == PortugolParser::T_IDENTIFICADOR;
     }
   }
   if (!offending) {
     offending = recognizer->getCurrentToken();
   }
-  report(recognizer, offending);
+  report(recognizer, offending, strayName);
 }
 
 void PortugolErrorStrategy::reportUnwantedToken(Parser *recognizer) {
@@ -366,7 +372,8 @@ string PortugolErrorStrategy::expectingText(Parser *recognizer,
   return str;
 }
 
-void PortugolErrorStrategy::report(Parser *recognizer, Token *offending) {
+void PortugolErrorStrategy::report(Parser *recognizer, Token *offending,
+                                   bool strayName) {
   misc::IntervalSet expected = recognizer->getExpectedTokens();
   string expecting = expectingText(recognizer, expected, offending);
 
@@ -376,9 +383,10 @@ void PortugolErrorStrategy::report(Parser *recognizer, Token *offending) {
 
   // The ANTLR2 handlers of these rules always reported "encontrado X" on the
   // line of the unexpected token, the others only when it shared the line
-  // of the last consumed token.
+  // of the last consumed token. A stray name joins the first group in every
+  // block, or a "fimse" alone on its line would not be named.
   bool alwaysFound =
-      expecting == BasePortugolParser::expecting_stm_or_fim ||
+      strayName || expecting == BasePortugolParser::expecting_stm_or_fim ||
       expecting == BasePortugolParser::expecting_fimvar_or_var ||
       expecting == BasePortugolParser::expecting_eof_or_function ||
       expecting == tokenName(recognizer, PortugolParser::T_KW_INICIO) ||
@@ -423,8 +431,7 @@ void PortugolErrorStrategy::report(Parser *recognizer, Token *offending) {
                                        tokenName(recognizer, ftype),
                                    line, cd);
     }
-  } else if (expecting == BasePortugolParser::expecting_stm_or_fim &&
-             ftype == PortugolParser::T_IDENTIFICADOR) {
+  } else if (strayName) {
     BasePortugolParser::printTip(
         string("Verifique o uso de \"[]\" (caso \"") + offending->getText() +
             "\" seja um conjunto/matriz), do operador \":=\" (caso seja um "

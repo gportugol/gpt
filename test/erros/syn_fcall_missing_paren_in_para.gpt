@@ -1,0 +1,12 @@
+algoritmo erro;
+variáveis
+  i : inteiro;
+fim-variáveis
+início
+  para i de 1 até 3 faça
+    f;
+  fim-para
+fim
+função f()
+início
+fim
