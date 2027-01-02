@@ -91,6 +91,16 @@ Este arquivo foi consolidado a partir do ChangeLog histórico (CVS/SVN).
   no lugar de ELF32 e PE32. Os reais passam a ser `double` em SSE2, e não
   mais `float` no x87. Um executável gerado agora exige um sistema de 64
   bits.
+- No executável x86-64, cada variável, parâmetro e elemento de matriz ocupa
+  8 bytes, e não mais 4. No GNU/Linux, onde a pilha é a do sistema, ela
+  comporta metade das chamadas recursivas e das matrizes locais de antes:
+  com os 8 MiB habituais, uma função recursiva com um parâmetro inteiro
+  chegava a cerca de 520 mil chamadas na 1.4.0 e agora chega a cerca de 260
+  mil, e a maior matriz local de inteiros passa de cerca de 2 milhões de
+  elementos para cerca de 1 milhão. Acima disso o programa termina com
+  falha de segmentação, como antes. `ulimit -s 16384` dobra a pilha e
+  devolve os limites da 1.4.0, e uma matriz global não ocupa a pilha. No
+  Windows, o executável passa a reservar 8 MiB de pilha, e não mais 1 MiB.
 - No Windows, qualquer NASM 2.x ou mais novo monta o código gerado, e o zip
   da release traz o `nasm.exe` do MSYS2 com as DLLs de que ele depende, as
   licenças de cada pacote em `share/licenses` e, em
@@ -239,6 +249,12 @@ Este arquivo foi consolidado a partir do ChangeLog histórico (CVS/SVN).
   onde valia 195, nem no C. Agora o literal e o `leia()` dão o primeiro byte
   do código UTF-8, com sinal (-61 para o `é`), nos três modos e em qualquer
   processador, e o manual descreve esse valor.
+- Um caractere de código 0, como o de uma variável que ainda não recebeu
+  valor, sai do `imprima` como o byte NUL nos três modos. Na 1.4.0 o
+  executável nativo não escrevia nada no lugar dele: `imprima("[", c, "]")`
+  dava `[]` no executável e `[`, NUL e `]` no interpretador e no C. Um
+  caractere lido com `leia()` de uma linha vazia também vale 0 nos três
+  modos; no C gerado ele era a quebra de linha (código 10).
 - Uma função com tipo de retorno que terminava sem executar `retorne`
   devolvia um valor indefinido. O executável nativo devolvia o que estava no
   registrador, e uma função literal podia imprimir a memória num endereço
