@@ -53,7 +53,8 @@ protected:
   getErrorRecoverySet(antlr4::Parser *recognizer) override;
 
 private:
-  void report(antlr4::Parser *recognizer, antlr4::Token *offending);
+  void report(antlr4::Parser *recognizer, antlr4::Token *offending,
+              bool strayName = false);
 
   std::string expectingText(antlr4::Parser *recognizer,
                             const antlr4::misc::IntervalSet &expected,

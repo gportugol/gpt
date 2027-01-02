@@ -696,6 +696,15 @@ else
 	echo "$ERRO"
 fi
 
+ERRO=$(cd erros && $TIMEOUT "$GPT" -d -s "$TMP/dica.asm" syn_assign_eq_in_enquanto.gpt 2>&1 </dev/null >/dev/null)
+RESULT=$?
+if [ $RESULT -eq 1 ] && grep -q 'caso "a" seja um conjunto/matriz' <<<"$ERRO"; then
+	ok "-d com atribuição sem \":=\" dentro de um enquanto"
+else
+	fail "-d com atribuição sem \":=\" dentro de um enquanto: código $RESULT (esperado: 1 e a dica com \"a\")"
+	echo "$ERRO"
+fi
+
 # Only the first 10 errors are shown, and recovering from each syntax error
 # walks the whole rule stack, so these 6000 errors inside 97 nested calls
 # took half a minute while the parser went on after the last error it could

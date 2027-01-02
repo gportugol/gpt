@@ -1,0 +1,7 @@
+algoritmo erro;
+início
+  se verdadeiro então
+    imprima(1);
+  fimse
+  imprima(2);
+fim
