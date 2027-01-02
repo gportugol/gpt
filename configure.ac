@@ -311,7 +311,8 @@ fi
 
 dnl The generated code and the serialized ATN changed in 4.10, so from then
 dnl on the tool and the runtime must be the same 4.x release: the 4.9.2 tool
-dnl of Ubuntu 24.04 produces a parser its 4.10 runtime does not compile.
+dnl of Ubuntu 26.04.1 LTS produces a parser its 4.10 runtime does not
+dnl compile.
 dnl Version.h exists from 4.10 on; a runtime without it is taken as 4.9, the
 dnl oldest release GPT builds with, and it also accepts the 4.7.2 tool of
 dnl Debian 12 and Ubuntu 22.04 (same ATN format; the test suite passes).

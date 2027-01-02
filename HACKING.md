@@ -46,9 +46,9 @@ ferramenta 4.7.2 das distribuições também serve), porque o lexer e o parser
 gerados por uma versão não funcionam com o runtime de outra; o `configure`
 recusa outras combinações. Os pacotes do Debian 12 (4.7.2 e 4.9), do Ubuntu
 22.04 (4.7.2 e 4.9) e do Debian 13 (4.9.2 e 4.9, usado no CI) funcionam. O
-Ubuntu 24.04 traz a ferramenta 4.9.2 com o runtime 4.10, e o build falha;
-nele, não instale o pacote `antlr4`: mantenha o runtime da distribuição e rode
-a ferramenta a partir do jar da mesma versão, como no Windows:
+Ubuntu 26.04.1 LTS traz a ferramenta 4.9.2 com o runtime 4.10, e o build
+falha; nele, não instale o pacote `antlr4`: mantenha o runtime da distribuição
+e rode a ferramenta a partir do jar da mesma versão, como no Windows:
 
 ```shell
 sudo apt install -y default-jre-headless
