@@ -61,9 +61,9 @@ Este arquivo foi consolidado a partir do ChangeLog histórico (CVS/SVN).
   exige um compilador C++17 e um runtime 4.9 ou mais novo da mesma versão
   4.x da ferramenta (com o runtime 4.9, a ferramenta pode ser de 4.7 a 4.9).
   O `configure` recusa outras combinações, como a ferramenta 4.9.2 com o
-  runtime 4.10 do Ubuntu 24.04, cujo parser gerado não compila. Como o da
-  1.4.0, o `gpt` dos tarballs Linux da release não depende do runtime do
-  ANTLR: ele vai ligado estaticamente, com o aviso de licença em
+  runtime 4.10 do Ubuntu 26.04.1 LTS, cujo parser gerado não compila. Como
+  o da 1.4.0, o `gpt` dos tarballs Linux da release não depende do runtime
+  do ANTLR: ele vai ligado estaticamente, com o aviso de licença em
   `share/doc/libantlr4-runtime`. A análise do fonte ficou mais lenta e usa
   mais memória: `gpt -t` num programa de 9300 linhas leva quase o dobro do
   tempo da 1.4.0 (cerca de 0,3 s em vez de 0,15 s) e usa 122 MiB em vez de
